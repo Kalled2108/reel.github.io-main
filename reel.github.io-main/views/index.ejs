@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reels App</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .upload-btn {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .upload-btn input[type="file"] {
+            display: none;
+        }
+
+        .reels-container {
+            padding-top: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .reel {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 700px;
+            margin: 10px 0;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #111;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .reel video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .reel-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+            padding: 20px;
+            color: white;
+        }
+
+        .reel-info {
+            margin-bottom: 15px;
+        }
+
+        .reel-author {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .reel-description {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .action-buttons {
+            position: absolute;
+            right: 15px;
+            bottom: 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        .action-btn {
+            background: rgba(0, 0, 0, 0.6);
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-size: 20px;
+            position: relative;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .action-btn.like.active {
+            color: #ff6b6b;
+        }
+
+        .action-btn.save.active {
+            color: #4ecdc4;
+        }
+
+        .action-count {
+            font-size: 12px;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        @media (max-width: 480px) {
+            .reel {
+                border-radius: 0;
+                margin: 0;
+            }
+
+            .action-buttons {
+                right: 10px;
+                bottom: 80px;
+            }
+
+            .action-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">Reels</div>
+        <label class="upload-btn">
+            <i class="fas fa-plus"></i>
+            Subir Video
+            <input type="file" accept="video/*" id="video-upload">
+        </label>
+    </header>
+
+    <div class="reels-container">
+        <% videos.forEach((video, index) => { %>
+            <div class="reel" data-index="<%= index %>">
+                <% if (video.type === 'youtube') { %>
+                    <iframe
+                        width="100%"
+                        height="100%"
+                        src="<%= video.src %>"
+                        frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen
+                        style="border-radius: 15px;">
+                    </iframe>
+                <% } else { %>
+                    <video controls autoplay muted loop>
+                        <source src="<%= video.src %>" type="video/mp4">
+                        Tu navegador no soporta el elemento de video.
+                    </video>
+                <% } %>
+
+                <div class="action-buttons">
+                    <button class="action-btn like" onclick="toggleLike(this)">
+                        <i class="far fa-heart"></i>
+                        <span class="action-count"><%= Math.floor(Math.random() * 1000) + 100 %></span>
+                    </button>
+
+                    <button class="action-btn" onclick="shareReel('<%= video.title %>', '<%= video.description %>')">
+                        <i class="fas fa-share"></i>
+                        <span class="action-count"><%= Math.floor(Math.random() * 100) + 10 %></span>
+                    </button>
+
+                    <button class="action-btn save" onclick="toggleSave(this)">
+                        <i class="far fa-bookmark"></i>
+                        <span class="action-count"><%= Math.floor(Math.random() * 50) + 5 %></span>
+                    </button>
+
+                    <% if (video.type !== 'youtube') { %>
+                        <button class="action-btn" onclick="downloadVideo('<%= video.src %>')">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    <% } %>
+                </div>
+
+                <div class="reel-overlay">
+                    <div class="reel-info">
+                        <div class="reel-author"><%= video.author || '@usuario' + (index + 1) %></div>
+                        <div class="reel-description"><%= video.description || '¡Mira este increíble video! #reels #viral' %></div>
+                    </div>
+                </div>
+
+                <% if (video.type !== 'youtube') { %>
+                    <div class="progress-bar">
+                        <div class="progress-fill"></div>
+                    </div>
+                <% } %>
+            </div>
+        <% }); %>
+    </div>
+
+    <script>
+        // Funcionalidad de like mejorada
+        function toggleLike(btn) {
+            try {
+                btn.classList.toggle('active');
+                const icon = btn.querySelector('i');
+                const count = btn.querySelector('.action-count');
+
+                if (!icon || !count) {
+                    console.error('Elementos de like no encontrados');
+                    return;
+                }
+
+                let currentCount = parseInt(count.textContent) || 0;
+
+                if (btn.classList.contains('active')) {
+                    icon.className = 'fas fa-heart';
+                    count.textContent = currentCount + 1;
+                } else {
+                    icon.className = 'far fa-heart';
+                    count.textContent = Math.max(0, currentCount - 1);
+                }
+            } catch (error) {
+                console.error('Error en toggleLike:', error);
+            }
+        }
+
+        // Funcionalidad de guardar mejorada
+        function toggleSave(btn) {
+            try {
+                btn.classList.toggle('active');
+                const icon = btn.querySelector('i');
+                const count = btn.querySelector('.action-count');
+
+                if (!icon || !count) {
+                    console.error('Elementos de save no encontrados');
+                    return;
+                }
+
+                let currentCount = parseInt(count.textContent) || 0;
+
+                if (btn.classList.contains('active')) {
+                    icon.className = 'fas fa-bookmark';
+                    count.textContent = currentCount + 1;
+                } else {
+                    icon.className = 'far fa-bookmark';
+                    count.textContent = Math.max(0, currentCount - 1);
+                }
+            } catch (error) {
+                console.error('Error en toggleSave:', error);
+            }
+        }
+            }
+        }
+
+        // Funcionalidad de compartir mejorada
+        function shareReel(title, description) {
+            try {
+                const shareText = `${title || 'Mira este increíble reel'}\n${description || '¡Echa un vistazo a este contenido!'}`;
+                const shareUrl = window.location.href;
+
+                if (navigator.share) {
+                    navigator.share({
+                        title: title || 'Reel increíble',
+                        text: shareText,
+                        url: shareUrl
+                    }).catch(error => {
+                        console.log('Error al compartir:', error);
+                        fallbackShare(shareText, shareUrl);
+                    });
+                } else {
+                    fallbackShare(shareText, shareUrl);
+                }
+            } catch (error) {
+                console.error('Error en shareReel:', error);
+                showErrorMessage('Error al compartir el contenido');
+            }
+        }
+
+        // Función de respaldo para compartir
+        function fallbackShare(text, url) {
+            try {
+                navigator.clipboard.writeText(`${text}\n${url}`).then(() => {
+                    showSuccessMessage('Enlace copiado al portapapeles');
+                }).catch(() => {
+                    // Fallback si clipboard no funciona
+                    const textArea = document.createElement('textarea');
+                    textArea.value = `${text}\n${url}`;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    showSuccessMessage('Enlace copiado al portapapeles');
+                });
+            } catch (error) {
+                console.error('Error en fallback share:', error);
+                showErrorMessage('No se pudo copiar el enlace');
+            }
+        }
+
+        // Funcionalidad de descarga mejorada
+        function downloadVideo(videoSrc) {
+            try {
+                if (!videoSrc) {
+                    showErrorMessage('URL del video no disponible');
+                    return;
+                }
+
+                const link = document.createElement('a');
+                link.href = videoSrc;
+                link.download = 'reel-video.mp4';
+                link.style.display = 'none';
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showSuccessMessage('Descarga iniciada');
+            } catch (error) {
+                console.error('Error en downloadVideo:', error);
+                showErrorMessage('Error al descargar el video');
+            }
+        }
+
+        // Barra de progreso del video
+        document.querySelectorAll('.reel video').forEach(video => {
+            video.addEventListener('timeupdate', function() {
+                const progressBar = this.parentElement.querySelector('.progress-fill');
+                const progress = (this.currentTime / this.duration) * 100;
+                progressBar.style.width = progress + '%';
+            });
+        });
+
+        // Manejar subida de videos con validaciones mejoradas
+        document.getElementById('video-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Validaciones del lado del cliente
+                const maxSize = 50 * 1024 * 1024; // 50MB
+                const allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo'];
+
+                if (file.size > maxSize) {
+                    alert('El archivo es demasiado grande. Máximo 50MB permitido.');
+                    this.value = '';
+                    return;
+                }
+
+                if (!allowedTypes.includes(file.type)) {
+                    alert('Tipo de archivo no permitido. Solo se aceptan MP4, WebM, MOV o AVI.');
+                    this.value = '';
+                    return;
+                }
+
+                // Mostrar indicador de carga
+                showUploadProgress();
+                uploadVideo(file);
+            }
+        });
+
+        // Función para mostrar progreso de subida
+        function showUploadProgress() {
+            const uploadBtn = document.querySelector('.upload-btn');
+            const originalText = uploadBtn.innerHTML;
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Subiendo...';
+            uploadBtn.disabled = true;
+
+            // Restaurar después de 30 segundos máximo
+            setTimeout(() => {
+                uploadBtn.innerHTML = originalText;
+                uploadBtn.disabled = false;
+            }, 30000);
+        }
+
+        // Función para subir video con mejor manejo de errores
+        async function uploadVideo(file) {
+            const formData = new FormData();
+            formData.append('video', file);
+
+            // Crear indicador de progreso
+            const progressIndicator = createProgressIndicator();
+            document.body.appendChild(progressIndicator);
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 segundos timeout
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData,
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeoutId);
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || `Error HTTP: ${response.status}`);
+                }
+
+                if (result.success) {
+                    showSuccessMessage('¡Video subido correctamente!');
+                    // Recargar la página para mostrar el nuevo video
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    throw new Error(result.error || 'Error desconocido en la subida');
+                }
+
+            } catch (error) {
+                console.error('Error en subida:', error);
+
+                let errorMessage = 'Error al subir el video. ';
+                if (error.name === 'AbortError') {
+                    errorMessage += 'La subida tardó demasiado tiempo.';
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    errorMessage += 'Problema de conexión. Verifica tu internet.';
+                } else {
+                    errorMessage += error.message;
+                }
+
+                showErrorMessage(errorMessage);
+            } finally {
+                // Limpiar indicador de progreso
+                if (progressIndicator && progressIndicator.parentNode) {
+                    progressIndicator.parentNode.removeChild(progressIndicator);
+                }
+
+                // Restaurar botón
+                const uploadBtn = document.querySelector('.upload-btn');
+                uploadBtn.innerHTML = '<i class="fas fa-plus"></i> Subir Video';
+                uploadBtn.disabled = false;
+            }
+        }
+
+        // Función para crear indicador de progreso
+        function createProgressIndicator() {
+            const indicator = document.createElement('div');
+            indicator.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0, 0, 0, 0.9);
+                color: white;
+                padding: 20px;
+                border-radius: 10px;
+                z-index: 10000;
+                text-align: center;
+                box-shadow: 0 5px 25px rgba(0, 0, 0, 0.5);
+            `;
+            indicator.innerHTML = `
+                <i class="fas fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
+                <div>Subiendo video...</div>
+                <div style="font-size: 12px; opacity: 0.7; margin-top: 5px;">Esto puede tardar unos minutos</div>
+            `;
+            return indicator;
+        }
+
+        // Función para mostrar mensajes de éxito
+        function showSuccessMessage(message) {
+            showMessage(message, 'success');
+        }
+
+        // Función para mostrar mensajes de error
+        function showErrorMessage(message) {
+            showMessage(message, 'error');
+        }
+
+        // Función genérica para mostrar mensajes
+        function showMessage(message, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 100px;
+                right: 20px;
+                background: ${type === 'success' ? '#4CAF50' : '#f44336'};
+                color: white;
+                padding: 15px 20px;
+                border-radius: 5px;
+                z-index: 10000;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+                max-width: 300px;
+                font-weight: 500;
+            `;
+            messageDiv.textContent = message;
+
+            document.body.appendChild(messageDiv);
+
+            // Auto-remover después de 5 segundos
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 5000);
+        }
+
+        // Auto-play videos cuando entran en viewport (mejorado)
+        const observerOptions = {
+            threshold: 0.5,
+            rootMargin: '0px 0px -10px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                try {
+                    const video = entry.target.querySelector('video');
+                    const iframe = entry.target.querySelector('iframe');
+
+                    if (entry.isIntersecting) {
+                        if (video) {
+                            // Solo intentar autoplay si el video está listo
+                            if (video.readyState >= 2) {
+                                video.play().catch(e => {
+                                    console.log('Auto-play prevented:', e);
+                                    // Silenciar errores de autoplay ya que son comunes
+                                });
+                            } else {
+                                // Esperar a que el video esté listo
+                                video.addEventListener('loadeddata', () => {
+                                    video.play().catch(e => console.log('Auto-play prevented:', e));
+                                }, { once: true });
+                            }
+                        }
+                        // Los iframes de YouTube ya tienen autoplay en la URL
+                    } else {
+                        if (video) {
+                            video.pause();
+                        }
+                        // No podemos pausar iframes de YouTube desde JavaScript
+                    }
+                } catch (error) {
+                    console.error('Error en IntersectionObserver:', error);
+                }
+            });
+        }, observerOptions);
+
+        // Observar todos los reels
+        document.querySelectorAll('.reel').forEach(reel => {
+            observer.observe(reel);
+        });
+
+        // Barra de progreso del video (mejorada)
+        document.querySelectorAll('.reel video').forEach(video => {
+            video.addEventListener('timeupdate', function() {
+                try {
+                    const progressBar = this.parentElement.querySelector('.progress-fill');
+                    if (progressBar && !isNaN(this.duration) && this.duration > 0) {
+                        const progress = (this.currentTime / this.duration) * 100;
+                        progressBar.style.width = Math.min(100, Math.max(0, progress)) + '%';
+                    }
+                } catch (error) {
+                    console.error('Error en timeupdate:', error);
+                }
+            });
+
+            // Manejar errores de video
+            video.addEventListener('error', function(e) {
+                console.error('Error de video:', e);
+                const reel = this.parentElement;
+                const errorMsg = document.createElement('div');
+                errorMsg.style.cssText = `
+                    position: absolute;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    color: white;
+                    text-align: center;
+                    background: rgba(0, 0, 0, 0.8);
+                    padding: 20px;
+                    border-radius: 10px;
+                `;
+                errorMsg.innerHTML = '<i class="fas fa-exclamation-triangle"></i><br>Error al cargar el video';
+                reel.appendChild(errorMsg);
+            });
+        });
+
+        // Prevenir errores de console en producción
+        if (typeof window !== 'undefined' && !window.location.href.includes('localhost')) {
+            console.log = console.warn = console.error = () => {};
+        }
+
+        // Manejar errores globales de JavaScript
+        window.addEventListener('error', function(e) {
+            console.error('Error global de JavaScript:', e.error);
+            // No mostrar alertas al usuario para errores de JavaScript
+        });
+
+        window.addEventListener('unhandledrejection', function(e) {
+            console.error('Promesa no manejada:', e.reason);
+        });
+    </script>
+</body>
+</html>
+    </div>
+</body>
+</html>
